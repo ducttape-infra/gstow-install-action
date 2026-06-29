@@ -1,0 +1,41 @@
+name: "Gstow installer"
+description: "A simple stow resource and configuration manager"
+author: "Gerard Braad <me@gbraad.nl>"
+inputs:
+  version:
+    description: 'Version of gstow to download'
+    required: false
+    default: '0.6'
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Gstow
+      id: setup
+      shell: bash
+      run: |
+        VERSION="${{ inputs.version }}"
+        DOWNLOAD_BASEURL="https://github.com/ducttape-infra/gstow/releases/download/v${VERSION}"
+
+        arch=$(uname -m)
+        if [[ "$arch" == "x86_64" ]]; then
+          DOWNLOAD_URL="${DOWNLOAD_BASEURL}/gstow-linux-amd64"
+        elif [[ "$arch" == "aarch64" ]]; then
+          DOWNLOAD_URL="${DOWNLOAD_BASEURL}/gstow-linux-arm64"
+        else
+          echo "::error::Unsupported architecture: $arch. Only x86_64 and aarch64 are supported."
+          exit 1
+        fi
+
+        echo "Downloading Gstow from $DOWNLOAD_URL"
+        mkdir -p /tmp/gstow
+        curl -sSL $DOWNLOAD_URL -o /tmp/gstow/gstow
+        chmod +x /tmp/gstow/gstow
+        echo "Downloaded Gstow binary"
+
+        sudo mv /tmp/gstow/gstow /usr/sbin/gstow
+        sudo ln /usr/sbin/gstow /usr/sbin/stow
+        rm -rf /tmp/gstow/
+        BINARY_PATH="/usr/sbin/gstow"
+        echo "Installed Gstow binary to /usr/sbin"
+
+        echo "GSTOW=$BINARY_PATH" >> $GITHUB_ENV
