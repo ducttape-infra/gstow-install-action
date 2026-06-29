@@ -1,0 +1,1 @@
+# gstow-install-action
